@@ -33,6 +33,14 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# klucz konta usługi Firebase Admin (NIGDY nie commituj)
+scripts/serviceAccountKey.json
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# log dev serwera
+dev.log
+
 # vercel
 .vercel
 
