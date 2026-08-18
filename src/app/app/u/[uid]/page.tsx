@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { getProfile, startConversation, getUserPosts } from "@/lib/db";
 import { matchPercent, sharedInterests } from "@/lib/match";
+import { publicName, hidePhoto } from "@/lib/identity";
 import { energyLabel } from "@/lib/constants";
 import * as mock from "@/lib/mock";
 import Spinner from "@/components/Spinner";
@@ -93,12 +94,12 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
         <div className="md:sticky md:top-20 md:self-start">
           <div className="relative aspect-[4/5] overflow-hidden rounded-[22px]" style={{ background: G[p.age % 4] }}>
             {p.photos?.[0] && (
-              <Image src={p.photos[0]} alt={p.displayName} fill className="object-cover" style={{ filter: p.quietMode && !mine ? "blur(18px)" : "none" }} unoptimized />
+              <Image src={p.photos[0]} alt={publicName(p, mine)} fill className="object-cover" style={{ filter: hidePhoto(p, mine) ? "blur(18px)" : "none" }} unoptimized />
             )}
             {admin && p.fake && <div className="absolute left-3 top-3"><FakeBadge /></div>}
           </div>
 
-          {p.photos && p.photos.length > 1 && (
+          {p.photos && p.photos.length > 1 && !hidePhoto(p, mine) && (
             <div className="mt-2 grid grid-cols-3 gap-2">
               {p.photos.slice(1, 4).map((src, i) => (
                 <div key={i} className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
@@ -124,7 +125,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
           {!mine && (
             <div className={`mt-4 rounded-[20px] border p-6 ${subscribed ? "border-[#4A5B10] bg-gradient-to-br from-[#2A2413] to-[#1C1512]" : "card"}`}>
               <div className="flex items-baseline justify-between">
-                <span className="font-semibold">{subscribed ? "Subskrypcja aktywna" : `Subskrybuj ${p.displayName}`}</span>
+                <span className="font-semibold">{subscribed ? "Subskrypcja aktywna" : `Subskrybuj ${publicName(p, mine)}`}</span>
                 <span className="text-[13px] text-muted">29 zł / mies.</span>
               </div>
               <div className="my-4 grid gap-2">
@@ -139,7 +140,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                 <button onClick={doUnsub} className="w-full rounded-full border border-[#4A5B10] py-3 text-sm font-semibold text-accent">Zarządzaj subskrypcją</button>
               ) : (
                 <button
-                  onClick={() => setPay({ title: `Subskrypcja: ${p.displayName}`, price: 29, cta: "Subskrybuj", onOk: () => { mock.toggleSub(p.uid); setTick((t) => t + 1); } })}
+                  onClick={() => setPay({ title: `Subskrypcja: ${publicName(p, mine)}`, price: 29, cta: "Subskrybuj", onOk: () => { mock.toggleSub(p.uid); setTick((t) => t + 1); } })}
                   className="btn-accent w-full rounded-full py-3 text-sm font-semibold"
                 >
                   Subskrybuj za 29 zł / mies.
@@ -152,7 +153,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
         {/* Prawa kolumna */}
         <div>
           <div className="flex items-baseline gap-3">
-            <h1 className="font-display text-5xl">{p.displayName}</h1>
+            <h1 className="font-display text-5xl">{publicName(p, mine)}</h1>
             <span className="text-lg text-muted-2">{p.age} · {p.location}</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">

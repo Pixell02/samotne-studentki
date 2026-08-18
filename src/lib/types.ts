@@ -33,6 +33,8 @@ export interface Comment {
 export interface UserProfile {
   uid: string;
   displayName: string;
+  pseudonym?: string; // pseudonim widoczny publicznie w trybie anonimowym
+  anonymous?: boolean; // tryb anonimowy: ukrywa imię i zdjęcie przed innymi
   age: number;
   gender: Gender;
   lookingFor: Gender[];

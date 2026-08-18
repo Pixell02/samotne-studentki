@@ -14,6 +14,8 @@ export default function SettingsPage() {
   const router = useRouter();
 
   const [displayName, setDisplayName] = useState("");
+  const [pseudonym, setPseudonym] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
   const [location, setLocation] = useState("");
   const [bio, setBio] = useState("");
   const [lookingFor, setLookingFor] = useState<Gender[]>([]);
@@ -28,6 +30,8 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!profile) return;
     setDisplayName(profile.displayName);
+    setPseudonym(profile.pseudonym ?? "");
+    setAnonymous(!!profile.anonymous);
     setLocation(profile.location);
     setBio(profile.bio);
     setLookingFor(profile.lookingFor);
@@ -57,6 +61,8 @@ export default function SettingsPage() {
     const builtAnswers = QUESTIONS.map((q, i) => ({ q, a: answers[i].trim() })).filter((a) => a.a);
     await saveProfile(user.uid, {
       displayName,
+      pseudonym,
+      anonymous,
       location,
       bio,
       lookingFor,
@@ -85,6 +91,7 @@ export default function SettingsPage() {
 
       <form onSubmit={handleSave} className="card flex flex-col gap-5 rounded-[22px] p-6">
         <L label="Imię"><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="field" /></L>
+        <L label="Pseudonim (widoczny w trybie anonimowym)"><input value={pseudonym} onChange={(e) => setPseudonym(e.target.value)} placeholder="np. Cichy_Czytelnik" className="field" /></L>
         <L label="Miasto">
           <select value={location} onChange={(e) => setLocation(e.target.value)} className="field">
             <option value="">Wybierz miasto</option>
@@ -135,6 +142,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="grid gap-2.5">
+          <Check checked={anonymous} onChange={setAnonymous} label="Tryb anonimowy (pseudonim zamiast imienia, ukryte zdjęcie)" />
           <Check checked={quietMode} onChange={setQuietMode} label="Tryb cichy (zdjęcie rozmyte do dopasowania)" />
           <Check checked={hideFromSearch} onChange={setHideFromSearch} label="Nie pokazuj mnie w wyszukiwarce" />
         </div>

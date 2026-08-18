@@ -13,6 +13,7 @@ import {
   startConversation,
 } from "@/lib/db";
 import { sharedInterests } from "@/lib/match";
+import { publicName, hidePhoto } from "@/lib/identity";
 import * as mock from "@/lib/mock";
 import Spinner from "@/components/Spinner";
 import PayModal from "@/components/PayModal";
@@ -126,7 +127,7 @@ function Messenger() {
   }, [shared]);
 
   const filteredRows = rows.filter((r) =>
-    r.other.displayName.toLowerCase().includes(search.trim().toLowerCase())
+    publicName(r.other).toLowerCase().includes(search.trim().toLowerCase())
   );
 
   async function handleSend(e: React.FormEvent) {
@@ -179,10 +180,10 @@ function Messenger() {
                     }`}
                   >
                     <div className="relative h-10 w-10 flex-none overflow-hidden rounded-full bg-gradient-to-br from-[#F3DDEC] to-[#C24BAB]">
-                      {o.photos?.[0] && <Image src={o.photos[0]} alt="" fill className="object-cover" unoptimized />}
+                      {o.photos?.[0] && !hidePhoto(o) && <Image src={o.photos[0]} alt="" fill className="object-cover" unoptimized />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14.5px] font-semibold">{o.displayName}</div>
+                      <div className="text-[14.5px] font-semibold">{publicName(o)}</div>
                       <div className="truncate text-[13px] text-muted-2">
                         {match.lastMessage || "Napisz pierwsza 👋"}
                       </div>
@@ -207,9 +208,9 @@ function Messenger() {
               <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
                 <button onClick={() => openThread("")} className="text-muted hover:text-foreground lg:hidden">←</button>
                 <div className="relative h-10 w-10 overflow-hidden rounded-full bg-gradient-to-br from-[#F3DDEC] to-[#C24BAB]">
-                  {other.photos?.[0] && <Image src={other.photos[0]} alt="" fill className="object-cover" unoptimized />}
+                  {other.photos?.[0] && !hidePhoto(other) && <Image src={other.photos[0]} alt="" fill className="object-cover" unoptimized />}
                 </div>
-                <span className="font-semibold">{other.displayName}</span>
+                <span className="font-semibold">{publicName(other)}</span>
                 <Link href={`/app/u/${other.uid}`} className="btn-outline ml-auto rounded-full px-3.5 py-1.5 text-[12.5px]">
                   Zobacz profil
                 </Link>
@@ -232,7 +233,7 @@ function Messenger() {
                           )}
                           {locked && (
                             <div className="absolute inset-0 grid content-center justify-items-center gap-2.5 bg-background/35 p-4 text-center">
-                              <span className="text-[12.5px] text-white">Zdjęcie prywatne od {other.displayName}</span>
+                              <span className="text-[12.5px] text-white">Zdjęcie prywatne od {publicName(other)}</span>
                               <button onClick={() => setPay({ id: m.id, price: m.price ?? 12 })} className="btn-accent rounded-full px-4 py-2 text-[12.5px] font-semibold">Odblokuj za {m.price} zł</button>
                             </div>
                           )}
@@ -278,7 +279,7 @@ function Messenger() {
                 <div className="mt-4 rounded-[16px] border border-border bg-surface-2 p-4">
                   <div className="text-[13.5px] font-semibold">Prywatne zdjęcia</div>
                   <p className="mb-3 mt-1 text-[12.5px] leading-relaxed text-muted-2">
-                    {other.displayName} wysyła zdjęcia płatne. Subskrybenci odblokowują je bez dopłat.
+                    {publicName(other)} wysyła zdjęcia płatne. Subskrybenci odblokowują je bez dopłat.
                   </p>
                   <Link href={`/app/u/${other.uid}`} className="btn-accent block rounded-full py-2.5 text-center text-[13px] font-semibold">
                     Subskrybuj za 29 zł / mies.

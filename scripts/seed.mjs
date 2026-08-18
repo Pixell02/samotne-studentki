@@ -82,7 +82,7 @@ const women = [
   { id: "seed-natalia",  displayName: "Natalia",  age: 24, location: "Łódź",         uni: "Politechnika Łódzka",      energy: 50, interests: ["fotografia", "gotowanie", "ceramika", "spacery", "kino"],    bio: "Architektura. Fotografuję miasto, gotuję za dużo i za smacznie." },
   { id: "seed-wiktoria", displayName: "Wiktoria", age: 22, location: "Zielona Góra", uni: "Uniwersytet Zielonogórski",energy: 75, interests: ["rower", "bieganie", "muzyka", "gotowanie", "spacery"],       bio: "Dietetyka. Aktywnie: rower, siłownia, festiwale. Zagadaj o winobraniu 🍇" },
   { id: "seed-zuzanna",  displayName: "Zuzanna",  age: 21, location: "Lublin",       uni: "UMCS",                     energy: 35, interests: ["koty", "gotowanie", "książki", "spacery", "pieczenie"],      bio: "Weterynaria i wielka miłość do zwierząt. Mam kota i słabość do lodów." },
-  { id: "seed-alicja",   displayName: "Alicja",   age: 25, location: "Katowice",     uni: "Politechnika Śląska",      energy: 25, interests: ["programowanie", "gry", "planszówki", "anime", "kawa"],       bio: "Informatyka. Gry, kod i planszówki. Introwertyczka z dużym dystansem." },
+  { id: "seed-alicja",   displayName: "Alicja",   age: 25, location: "Katowice",     uni: "Politechnika Śląska",      energy: 25, interests: ["programowanie", "gry", "planszówki", "anime", "kawa"],       bio: "Informatyka. Gry, kod i planszówki. Introwertyczka z dużym dystansem.", pseudonym: "Cichy_Kod", anonymous: true },
   { id: "seed-karolina", displayName: "Karolina", age: 23, location: "Szczecin",     uni: "Uniwersytet Szczeciński",  energy: 50, interests: ["podcasty", "kawa", "fotografia", "muzyka", "spacery"],       bio: "Dziennikarstwo. Podcasty, kajaki i szukanie najlepszej kawy w mieście." },
 ];
 
@@ -110,6 +110,8 @@ async function run() {
       {
         uid: w.id,
         displayName: w.displayName,
+        pseudonym: w.pseudonym || "",
+        anonymous: !!w.anonymous,
         age: w.age,
         gender: "kobieta",
         lookingFor: ["mężczyzna"],

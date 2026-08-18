@@ -61,10 +61,11 @@ export async function createPost(
   author: UserProfile,
   data: { caption: string; gradient?: string; photoUrl?: string; paid: boolean; price: number }
 ): Promise<string> {
+  const anon = !!author.anonymous;
   const refDoc = await addDoc(collection(db, "posts"), {
     authorId: author.uid,
-    authorName: author.displayName,
-    authorPhoto: author.photos?.[0] ?? "",
+    authorName: anon ? author.pseudonym?.trim() || "Anonim" : author.displayName,
+    authorPhoto: anon ? "" : author.photos?.[0] ?? "",
     caption: data.caption,
     gradient: data.gradient ?? "",
     photoUrl: data.photoUrl ?? "",
@@ -135,10 +136,11 @@ export async function addComment(
 ): Promise<void> {
   const clean = text.trim();
   if (!clean) return;
+  const anon = !!author.anonymous;
   await addDoc(collection(db, "posts", postId, "comments"), {
     authorId: author.uid,
-    authorName: author.displayName,
-    authorPhoto: author.photos?.[0] ?? "",
+    authorName: anon ? author.pseudonym?.trim() || "Anonim" : author.displayName,
+    authorPhoto: anon ? "" : author.photos?.[0] ?? "",
     text: clean,
     createdAt: serverTimestamp(),
   });

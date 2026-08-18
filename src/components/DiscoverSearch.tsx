@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { getAllProfiles, likeUser } from "@/lib/db";
 import { isAdmin } from "@/lib/admin";
 import { matchPercent, sharedInterests } from "@/lib/match";
+import { publicName, hidePhoto } from "@/lib/identity";
 import { INTERESTS, CITIES } from "@/lib/constants";
 import Spinner from "@/components/Spinner";
 import FakeBadge from "@/components/FakeBadge";
@@ -242,14 +243,14 @@ export default function DiscoverSearch() {
                   <Link href={`/app/u/${p.uid}`} className="block">
                     <div className="relative aspect-[4/5] w-full" style={{ background: GRADIENTS[i % GRADIENTS.length] }}>
                       {p.photos?.[0] && (
-                        <Image src={p.photos[0]} alt={p.displayName} fill className="object-cover" style={{ filter: p.quietMode ? "blur(16px)" : "none" }} sizes="(max-width: 1024px) 50vw, 300px" unoptimized />
+                        <Image src={p.photos[0]} alt={publicName(p)} fill className="object-cover" style={{ filter: hidePhoto(p) ? "blur(16px)" : "none" }} sizes="(max-width: 1024px) 50vw, 300px" unoptimized />
                       )}
                       <span className="absolute left-2.5 top-2.5 rounded-full bg-background/80 px-2.5 py-1 text-[11.5px] font-semibold text-chip">{pct}%</span>
                       {admin && p.fake && <div className="absolute right-2.5 top-2.5"><FakeBadge /></div>}
                     </div>
                     <div className="p-4">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="font-semibold">{p.displayName}</span>
+                        <span className="font-semibold">{publicName(p)}</span>
                         <span className="text-[13.5px] text-muted-2">{p.age} · {p.location}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1">

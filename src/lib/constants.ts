@@ -14,11 +14,17 @@ export const CITIES = [
   "Zielona Góra", "Gorzów Wielkopolski",
 ];
 
-// Pytania na profil (odpowiedzi zamiast długiego opisu)
+// Prompty pisarskie na profil (odpowiedzi zamiast długiego opisu).
+// Wszystkie są opcjonalne — użytkownik wypełnia dowolne.
 export const QUESTIONS = [
   "Idealna sobota to…",
   "Wolę wyjść, kiedy…",
   "Zapytaj mnie o…",
+  "Miejsce, w którym czuję spokój…",
+  "Ostatnia rzecz, która mnie zachwyciła…",
+  "Mógłbym/mogłabym godzinami pisać o…",
+  "Nietypowa rzecz, którą lubię…",
+  "Najlepsza rada, jaką dostałem/am…",
 ];
 
 export const MAX_INTERESTS = 5;

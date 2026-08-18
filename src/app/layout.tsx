@@ -29,7 +29,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pl">
+    <html lang="pl" suppressHydrationWarning>
       <body className={`${sora.variable} ${playfair.variable} antialiased`}>
         <AuthProvider>{children}</AuthProvider>
       </body>

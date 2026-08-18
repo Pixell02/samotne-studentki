@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { getCandidates, likeUser, passUser } from "@/lib/db";
 import { isAdmin } from "@/lib/admin";
 import { matchPercent, matchReasons } from "@/lib/match";
+import { publicName, hidePhoto } from "@/lib/identity";
 import { swipesLeft, useSwipe } from "@/lib/mock";
 import { DAILY_LIMIT, energyLabel } from "@/lib/constants";
 import Spinner from "@/components/Spinner";
@@ -95,7 +96,8 @@ export default function DiscoverCards() {
   const gradient = GRADIENTS[current.age % GRADIENTS.length];
   const pct = profile ? matchPercent(profile, current) : 0;
   const reasons = profile ? matchReasons(profile, current) : [];
-  const blurred = !!current.quietMode && photos.length > 0;
+  const blurred = hidePhoto(current) && photos.length > 0;
+  const name = publicName(current);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,380px)_1fr]">
@@ -135,7 +137,7 @@ export default function DiscoverCards() {
             {photos[photoIndex] && (
               <Image
                 src={photos[photoIndex]}
-                alt={current.displayName}
+                alt={name}
                 fill
                 className="object-cover"
                 style={{ filter: blurred ? "blur(18px)" : "none" }}
@@ -146,7 +148,7 @@ export default function DiscoverCards() {
             {blurred && (
               <div className="absolute inset-0 grid place-items-center">
                 <span className="rounded-full bg-background/75 px-3.5 py-2 text-[12.5px] text-white">
-                  Tryb cichy — zdjęcie po dopasowaniu
+                  {current.anonymous ? "Tryb anonimowy — zdjęcie ukryte" : "Tryb cichy — zdjęcie po dopasowaniu"}
                 </span>
               </div>
             )}
@@ -174,7 +176,7 @@ export default function DiscoverCards() {
 
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-5 pt-16">
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold text-white">{current.displayName}</span>
+                <span className="text-2xl font-semibold text-white">{name}</span>
                 <span className="text-base text-white/70">{current.age} · {current.location}</span>
               </div>
               {current.bio && (

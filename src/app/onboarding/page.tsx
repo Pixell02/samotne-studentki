@@ -18,6 +18,8 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   // krok 1
   const [displayName, setDisplayName] = useState("");
+  const [pseudonym, setPseudonym] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
   const [age, setAge] = useState(20);
   const [gender, setGender] = useState<Gender>("kobieta");
   const [lookingFor, setLookingFor] = useState<Gender[]>(["mężczyzna"]);
@@ -71,6 +73,8 @@ export default function OnboardingPage() {
         user.uid,
         {
           displayName,
+          pseudonym,
+          anonymous,
           age,
           gender,
           lookingFor,
@@ -156,6 +160,9 @@ export default function OnboardingPage() {
           <div className="grid max-w-lg gap-5">
             <Field label="Imię">
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="field" />
+            </Field>
+            <Field label="Pseudonim (opcjonalnie — widoczny w trybie anonimowym)">
+              <input value={pseudonym} onChange={(e) => setPseudonym(e.target.value)} placeholder="np. Cichy_Czytelnik" className="field" />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Wiek">
@@ -262,6 +269,7 @@ export default function OnboardingPage() {
                   </div>
                   <input type="range" min={0} max={100} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#C336AE]" />
                 </div>
+                <Toggle checked={anonymous} onChange={setAnonymous} title="Tryb anonimowy" body="Inni widzą Twój pseudonim zamiast imienia i nie widzą zdjęcia. Odsłaniasz się, gdy wyłączysz tryb." />
                 <Toggle checked={quietMode} onChange={setQuietMode} title="Tryb cichy" body="Zdjęcie rozmyte, dopóki nie będzie obopólnego dopasowania." />
                 <Toggle checked={hideFromSearch} onChange={setHideFromSearch} title="Nie pokazuj mnie w wyszukiwarce" body="Trafiasz tylko do kart dopasowanych osób." />
               </div>
