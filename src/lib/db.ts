@@ -57,17 +57,25 @@ export async function uploadPhoto(uid: string, file: File): Promise<string> {
 
 /* ---------- Posty (publiczna tablica) ---------- */
 
+const POST_GRADIENTS = [
+  "linear-gradient(150deg,#F6DCEF,#C24BAB 55%,#8A1878)",
+  "linear-gradient(150deg,#EFDCF4,#8A2FA8 60%,#4A1257)",
+  "linear-gradient(150deg,#FBE6DA,#D4713F 60%,#7A3418)",
+  "linear-gradient(150deg,#E3E8F7,#4A5BA8 60%,#1E2455)",
+];
+
 export async function createPost(
   author: UserProfile,
   data: { caption: string; gradient?: string; photoUrl?: string; paid: boolean; price: number }
 ): Promise<string> {
-  const anon = !!author.anonymous;
+  const gradient =
+    data.gradient ?? POST_GRADIENTS[Math.floor(Math.random() * POST_GRADIENTS.length)];
   const refDoc = await addDoc(collection(db, "posts"), {
     authorId: author.uid,
-    authorName: anon ? author.pseudonym?.trim() || "Anonim" : author.displayName,
-    authorPhoto: anon ? "" : author.photos?.[0] ?? "",
+    authorName: author.displayName,
+    authorPhoto: author.photos?.[0] ?? "",
     caption: data.caption,
-    gradient: data.gradient ?? "",
+    gradient,
     photoUrl: data.photoUrl ?? "",
     paid: data.paid,
     price: data.price,
@@ -136,11 +144,10 @@ export async function addComment(
 ): Promise<void> {
   const clean = text.trim();
   if (!clean) return;
-  const anon = !!author.anonymous;
   await addDoc(collection(db, "posts", postId, "comments"), {
     authorId: author.uid,
-    authorName: anon ? author.pseudonym?.trim() || "Anonim" : author.displayName,
-    authorPhoto: anon ? "" : author.photos?.[0] ?? "",
+    authorName: author.displayName,
+    authorPhoto: author.photos?.[0] ?? "",
     text: clean,
     createdAt: serverTimestamp(),
   });
@@ -156,14 +163,24 @@ export async function getCandidates(me: UserProfile): Promise<UserProfile[]> {
   const snap = await getDocs(q);
   const likedIds = await getLikedIds(me.uid);
 
+  // Konta fikcyjne (AI) pokazujemy ZAWSZE — nie znikają po polubieniu/pominięciu.
+  // Prawdziwe konta znikają po ocenieniu (normalny swipe).
   return snap.docs
     .map((d) => d.data() as UserProfile)
-    .filter((p) => p.uid !== me.uid && !likedIds.has(p.uid));
+    .filter((p) => p.uid !== me.uid && (p.fake || !likedIds.has(p.uid)));
 }
 
 async function getLikedIds(uid: string): Promise<Set<string>> {
   const snap = await getDocs(collection(db, "likes", uid, "liked"));
   return new Set(snap.docs.map((d) => d.id));
+}
+
+// Konta fikcyjne (AI) — do panelu administratora (czat/posty w ich imieniu).
+export async function getFakeProfiles(): Promise<UserProfile[]> {
+  const snap = await getDocs(query(collection(db, "users"), where("fake", "==", true)));
+  return snap.docs
+    .map((d) => d.data() as UserProfile)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 // Wszystkie profile poza własnym — baza dla wyszukiwarki.

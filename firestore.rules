@@ -9,6 +9,11 @@ service cloud.firestore {
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
+    // Administrator — może działać w imieniu kont fikcyjnych (AI).
+    // UID musi się zgadzać z listą w src/lib/admin.ts.
+    function isAdminUid() {
+      return signedIn() && request.auth.uid in ['nOv6BMgmZdRLaTwwu8Z1F227wri1'];
+    }
 
     // Profile: każdy zalogowany może przeglądać (do swipe'a),
     // ale edytować może tylko właściciel swojego dokumentu.
@@ -25,26 +30,29 @@ service cloud.firestore {
       allow write: if isSelf(ownerUid);
     }
 
-    // Matche / rozmowy: dostęp tylko dla dwóch uczestników.
+    // Matche / rozmowy: dostęp dla dwóch uczestników LUB administratora
+    // (admin obsługuje rozmowy kont fikcyjnych).
     match /matches/{matchId} {
-      allow read: if signedIn() && request.auth.uid in resource.data.users;
-      allow create: if signedIn() && request.auth.uid in request.resource.data.users;
-      allow update: if signedIn() && request.auth.uid in resource.data.users;
+      allow read: if isAdminUid() || (signedIn() && request.auth.uid in resource.data.users);
+      allow create: if isAdminUid() || (signedIn() && request.auth.uid in request.resource.data.users);
+      allow update: if isAdminUid() || (signedIn() && request.auth.uid in resource.data.users);
 
       match /messages/{messageId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.users;
-        allow create: if signedIn()
+        allow read: if isAdminUid() || (signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.users);
+        // Admin może wysłać wiadomość jako dowolne konto (w imieniu AI).
+        allow create: if isAdminUid() || (signedIn()
           && request.auth.uid == request.resource.data.senderId
-          && request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.users;
+          && request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.users);
       }
     }
 
-    // Publiczne posty: czyta każdy zalogowany; tworzy/edytuje/usuwa tylko autor.
+    // Publiczne posty: czyta każdy zalogowany; tworzy autor LUB administrator
+    // (admin publikuje w imieniu kont fikcyjnych); edytuje/usuwa autor lub admin.
     match /posts/{postId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.auth.uid == request.resource.data.authorId;
-      allow update, delete: if signedIn() && request.auth.uid == resource.data.authorId;
+      allow create: if isAdminUid() || (signedIn() && request.auth.uid == request.resource.data.authorId);
+      allow update, delete: if isAdminUid() || (signedIn() && request.auth.uid == resource.data.authorId);
 
       // Polubienia postów: jeden dokument na osobę (id = uid lajkującego).
       match /likes/{uid} {

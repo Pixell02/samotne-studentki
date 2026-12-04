@@ -4,8 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
 import { getLikeState, toggleLike, getComments, addComment, deletePost } from "@/lib/db";
-import * as mock from "@/lib/mock";
-import PayModal from "@/components/PayModal";
 import Icon from "@/components/Icon";
 import type { Comment, Post } from "@/lib/types";
 
@@ -26,15 +24,6 @@ export default function PostCard({
   const [comments, setComments] = useState<Comment[]>([]);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
-  const [tick, setTick] = useState(0);
-  const [pay, setPay] = useState(false);
-
-  const locked =
-    post.paid &&
-    !mine &&
-    !mock.isSubscribed(post.authorId) &&
-    !mock.isUnlocked(post.id) &&
-    tick >= 0;
 
   useEffect(() => {
     if (!user) return;
@@ -100,21 +89,10 @@ export default function PostCard({
       <div className="relative">
         {post.photoUrl ? (
           <div className="relative aspect-[4/5] w-full bg-surface-2">
-            <Image src={post.photoUrl} alt="" fill className="object-cover" style={{ filter: locked ? "blur(24px)" : "none" }} unoptimized />
+            <Image src={post.photoUrl} alt="" fill className="object-cover" unoptimized />
           </div>
         ) : (
-          <div className="aspect-[4/5] w-full" style={{ background: post.gradient || FALLBACK, filter: locked ? "blur(24px)" : "none", transform: locked ? "scale(1.1)" : "none" }} />
-        )}
-        {post.paid && mine && (
-          <span className="absolute left-3 top-3 rounded-full bg-background/80 px-2.5 py-1 text-[11px] text-accent">płatny · {post.price} zł</span>
-        )}
-        {locked && (
-          <div className="absolute inset-0 grid content-center justify-items-center gap-2.5 bg-background/40 p-6 text-center">
-            <span className="text-[13px] text-white">Post tylko dla subskrybentów</span>
-            <button onClick={() => setPay(true)} className="btn-accent rounded-full px-5 py-2 text-[13px] font-semibold">
-              Odblokuj za {post.price} zł
-            </button>
-          </div>
+          <div className="aspect-[4/5] w-full" style={{ background: post.gradient || FALLBACK }} />
         )}
       </div>
 
@@ -153,19 +131,6 @@ export default function PostCard({
             <button type="submit" disabled={!commentText.trim()} className="btn-primary rounded-full px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Wyślij</button>
           </form>
         </div>
-      )}
-
-      {pay && (
-        <PayModal
-          title="Odblokuj post"
-          price={post.price}
-          cta="Odblokuj"
-          onConfirm={() => {
-            mock.unlock(post.id);
-            setTick((t) => t + 1);
-          }}
-          onClose={() => setPay(false)}
-        />
       )}
     </article>
   );

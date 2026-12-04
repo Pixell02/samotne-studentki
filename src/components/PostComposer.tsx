@@ -1,47 +1,66 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useAuth } from "@/lib/AuthContext";
-import { createPost } from "@/lib/db";
-
-const G = [
-  "linear-gradient(150deg,#F6DCEF,#C24BAB 55%,#8A1878)",
-  "linear-gradient(150deg,#EFDCF4,#8A2FA8 60%,#4A1257)",
-  "linear-gradient(150deg,#FBE6DA,#D4713F 60%,#7A3418)",
-  "linear-gradient(150deg,#E3E8F7,#4A5BA8 60%,#1E2455)",
-];
+import { createPost, getFakeProfiles } from "@/lib/db";
+import type { UserProfile } from "@/lib/types";
 
 export default function PostComposer({ onPublished }: { onPublished?: () => void }) {
-  const { profile } = useAuth();
+  const { profile, adminView } = useAuth();
   const [caption, setCaption] = useState("");
-  const [paid, setPaid] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fakes, setFakes] = useState<UserProfile[]>([]);
+  const [asUid, setAsUid] = useState(""); // "" = własne konto
+
+  // Konta AI do wyboru — tylko dla admina.
+  useEffect(() => {
+    if (adminView) getFakeProfiles().then(setFakes);
+  }, [adminView]);
 
   if (!profile) return null;
 
+  const author =
+    asUid && adminView ? fakes.find((f) => f.uid === asUid) ?? profile : profile;
+
   async function publish() {
-    if (!profile || busy) return;
+    if (busy) return;
     setBusy(true);
-    await createPost(profile, {
+    await createPost(author, {
       caption: caption.trim() || "Bez opisu",
-      gradient: G[Math.floor(Math.random() * G.length)],
-      paid,
-      price: paid ? 9 : 0,
+      paid: false,
+      price: 0,
     });
     setCaption("");
-    setPaid(false);
     setBusy(false);
     onPublished?.();
   }
 
-  const initials = profile.displayName.slice(0, 2).toUpperCase();
+  const initials = author.displayName.slice(0, 2).toUpperCase();
 
   return (
     <div className="card rounded-[22px] p-4">
+      {adminView && fakes.length > 0 && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-dashed border-line bg-surface-2 px-3 py-2 text-[12.5px]">
+          <span className="text-chip">🎭 Publikuj jako:</span>
+          <select
+            value={asUid}
+            onChange={(e) => setAsUid(e.target.value)}
+            className="ml-auto min-w-0 rounded-lg border border-line bg-input px-2 py-1 text-[12.5px] text-foreground outline-none"
+          >
+            <option value="">Ja ({profile.displayName})</option>
+            {fakes.map((f) => (
+              <option key={f.uid} value={f.uid}>
+                {f.displayName} (konto AI)
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="flex items-center gap-3">
         <div className="relative grid h-10 w-10 flex-none place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#F2D6EA] to-[#C336AE] text-xs font-semibold text-white">
-          {profile.photos?.[0] ? (
-            <Image src={profile.photos[0]} alt="" fill className="object-cover" unoptimized />
+          {author.photos?.[0] ? (
+            <Image src={author.photos[0]} alt="" fill className="object-cover" unoptimized />
           ) : (
             initials
           )}
@@ -52,19 +71,11 @@ export default function PostComposer({ onPublished }: { onPublished?: () => void
           onKeyDown={(e) => {
             if (e.key === "Enter") publish();
           }}
-          placeholder={`Co słychać, ${profile.displayName}?`}
+          placeholder={`Co słychać, ${author.displayName}?`}
           className="field flex-1"
         />
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <button
-          onClick={() => setPaid((v) => !v)}
-          className={`rounded-full border px-4 py-2 text-[13px] transition ${
-            paid ? "border-accent bg-[#33400F] text-accent" : "border-line text-muted"
-          }`}
-        >
-          Post płatny · 9 zł
-        </button>
         <button
           onClick={publish}
           disabled={busy}

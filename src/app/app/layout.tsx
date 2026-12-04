@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
-import { isAdmin } from "@/lib/admin";
 import Spinner from "@/components/Spinner";
 import logo from "../../../public/serce.png";
 
@@ -12,11 +11,10 @@ const NAV = [
   { href: "/app/home", label: "Tablica" },
   { href: "/app", label: "Odkrywaj" },
   { href: "/app/matches", label: "Wiadomości" },
-  { href: "/app/settings", label: "Profil" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, isAdminUser, adminView, toggleAdminView } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -35,6 +33,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const initials = profile.displayName.slice(0, 2).toUpperCase();
+  const profileHref = `/app/u/${profile.uid}`;
+  const navItems = [
+    ...NAV,
+    { href: profileHref, label: "Profil" },
+  ];
 
   return (
     <div className="min-h-screen">
@@ -48,10 +51,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="ml-auto flex items-center gap-1">
-            {NAV.map((item) => {
+            {navItems.map((item) => {
               const active =
-                item.href === "/app"
-                  ? pathname === "/app"
+                item.href === "/app" || item.href === profileHref
+                  ? pathname === item.href
                   : pathname.startsWith(item.href);
               return (
                 <Link
@@ -70,13 +73,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2.5 border-l border-border pl-4">
+            {isAdminUser && (
+              <button
+                onClick={toggleAdminView}
+                title="Przełącz widok administratora"
+                className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${
+                  adminView
+                    ? "border-accent bg-[#33400F] text-accent"
+                    : "border-line bg-surface-2 text-muted"
+                }`}
+              >
+                {adminView ? "Widok: Admin" : "Widok: Zwykły"}
+              </button>
+            )}
             <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#F2D6EA] to-[#C336AE] text-xs font-semibold text-white">
               {initials}
             </div>
             <div className="hidden leading-tight sm:block">
               <div className="text-[13px]">{profile.displayName}</div>
-              {isAdmin(user.email) && (
-                <div className="text-[11px] text-accent">admin</div>
+              {isAdminUser && (
+                <div className="text-[11px] text-accent">{adminView ? "admin" : "podgląd użytkownika"}</div>
               )}
             </div>
           </div>

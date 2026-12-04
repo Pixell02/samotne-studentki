@@ -28,7 +28,7 @@ export const QUESTIONS = [
 ];
 
 export const MAX_INTERESTS = 5;
-export const DAILY_LIMIT = 8;
+export const HOURLY_LIMIT = 8;
 
 // Etykieta energii społecznej 0–100
 export function energyLabel(energy: number): string {

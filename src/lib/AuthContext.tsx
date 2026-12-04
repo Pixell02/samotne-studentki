@@ -16,12 +16,16 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 import { getProfile } from "./db";
+import { isAdmin } from "./admin";
 import type { UserProfile } from "./types";
 
 interface AuthState {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  isAdminUser: boolean; // czy to konto jest administratorem (po UID/e-mailu)
+  adminView: boolean; // czy WŁĄCZONY jest widok adminowski (admin + przełącznik)
+  toggleAdminView: () => void;
   register: (email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -34,6 +38,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  // Preferencja widoku admina z localStorage (leniwa inicjalizacja, SSR-safe).
+  const [adminViewOn, setAdminViewOn] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("ss_admin_view") !== "0";
+  });
+
+  const toggleAdminView = useCallback(() => {
+    setAdminViewOn((v) => {
+      const next = !v;
+      localStorage.setItem("ss_admin_view", next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
+  const isAdminUser = isAdmin(user);
+  const adminView = isAdminUser && adminViewOn;
 
   const loadProfile = useCallback(async (uid: string) => {
     setProfile(await getProfile(uid));
@@ -66,7 +86,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, register, login, logout, refreshProfile }}
+      value={{
+        user,
+        profile,
+        loading,
+        isAdminUser,
+        adminView,
+        toggleAdminView,
+        register,
+        login,
+        logout,
+        refreshProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

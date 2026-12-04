@@ -18,8 +18,6 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   // krok 1
   const [displayName, setDisplayName] = useState("");
-  const [pseudonym, setPseudonym] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
   const [age, setAge] = useState(20);
   const [gender, setGender] = useState<Gender>("kobieta");
   const [lookingFor, setLookingFor] = useState<Gender[]>(["mężczyzna"]);
@@ -30,8 +28,6 @@ export default function OnboardingPage() {
   const [answers, setAnswers] = useState<string[]>(["", "", ""]);
   // krok 4
   const [energy, setEnergy] = useState(45);
-  const [quietMode, setQuietMode] = useState(true);
-  const [hideFromSearch, setHideFromSearch] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
 
@@ -73,8 +69,6 @@ export default function OnboardingPage() {
         user.uid,
         {
           displayName,
-          pseudonym,
-          anonymous,
           age,
           gender,
           lookingFor,
@@ -82,8 +76,6 @@ export default function OnboardingPage() {
           interests,
           answers: builtAnswers,
           energy,
-          quietMode,
-          hideFromSearch,
           bio: answers[0]?.trim() || "",
           photos,
           followersBase: 0,
@@ -160,9 +152,6 @@ export default function OnboardingPage() {
           <div className="grid max-w-lg gap-5">
             <Field label="Imię">
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="field" />
-            </Field>
-            <Field label="Pseudonim (opcjonalnie — widoczny w trybie anonimowym)">
-              <input value={pseudonym} onChange={(e) => setPseudonym(e.target.value)} placeholder="np. Cichy_Czytelnik" className="field" />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Wiek">
@@ -246,7 +235,7 @@ export default function OnboardingPage() {
 
         {step === 4 && (
           <div className="max-w-2xl">
-            <h3 className="text-xl font-semibold">Zdjęcie, energia i prywatność</h3>
+            <h3 className="text-xl font-semibold">Zdjęcie i energia</h3>
             <p className="mb-6 mt-1 text-[14.5px] text-muted-2">Zdjęcie możesz dodać teraz albo później.</p>
 
             <div className="grid gap-6 sm:grid-cols-[180px_1fr]">
@@ -269,9 +258,6 @@ export default function OnboardingPage() {
                   </div>
                   <input type="range" min={0} max={100} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#C336AE]" />
                 </div>
-                <Toggle checked={anonymous} onChange={setAnonymous} title="Tryb anonimowy" body="Inni widzą Twój pseudonim zamiast imienia i nie widzą zdjęcia. Odsłaniasz się, gdy wyłączysz tryb." />
-                <Toggle checked={quietMode} onChange={setQuietMode} title="Tryb cichy" body="Zdjęcie rozmyte, dopóki nie będzie obopólnego dopasowania." />
-                <Toggle checked={hideFromSearch} onChange={setHideFromSearch} title="Nie pokazuj mnie w wyszukiwarce" body="Trafiasz tylko do kart dopasowanych osób." />
               </div>
             </div>
           </div>
@@ -330,39 +316,5 @@ function ChipRow({
         </button>
       ))}
     </div>
-  );
-}
-
-function Toggle({
-  checked,
-  onChange,
-  title,
-  body,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  title: string;
-  body: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`flex gap-3 rounded-2xl border p-4 text-left transition ${
-        checked ? "border-brand bg-surface-2" : "border-border bg-surface-2/40"
-      }`}
-    >
-      <span
-        className={`mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-md text-xs ${
-          checked ? "bg-brand text-white" : "border border-line"
-        }`}
-      >
-        {checked ? "✓" : ""}
-      </span>
-      <span>
-        <span className="block text-[15px] font-semibold">{title}</span>
-        <span className="mt-0.5 block text-[13.5px] leading-relaxed text-muted">{body}</span>
-      </span>
-    </button>
   );
 }

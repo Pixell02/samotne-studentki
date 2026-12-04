@@ -73,16 +73,32 @@ const G = [
   "linear-gradient(150deg,#E3E8F7,#4A5BA8 60%,#1E2455)",
 ];
 
+// Zdjęcia wygenerowane w OpenArt i wgrane do Storage (scripts/upload-openart.mjs).
+const OPENART = {
+  "seed-ania": [
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-ania%2Fola-1.webp?alt=media&token=b94f9bac-5178-4aa5-8e2a-6112fa0ec3dd",
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-ania%2Fola-2.webp?alt=media&token=e243c6c8-6d42-441a-ae48-2df9695bb27a",
+  ],
+  "seed-ola": [
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-ola%2Fmila-1.webp?alt=media&token=98611762-7a5f-4486-8a3d-6ccc4e296760",
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-ola%2Fmila-2.webp?alt=media&token=5670942b-6e67-4785-acdb-02d8683a96fc",
+  ],
+  "seed-magda": [
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-magda%2Fzuza-1.webp?alt=media&token=c270a620-d7f3-4df9-bb70-af47b14ad7a6",
+    "https://firebasestorage.googleapis.com/v0/b/samotne-studentki.firebasestorage.app/o/users%2Fseed-magda%2Fzuza-2.webp?alt=media&token=36a4df6f-089c-4e47-8aac-02cc5a703f10",
+  ],
+};
+
 const women = [
-  { id: "seed-ania",     displayName: "Ania",     age: 20, location: "Warszawa",     uni: "Uniwersytet Warszawski",   energy: 30, interests: ["psychologia", "kino", "kawa", "książki", "koty"],        bio: "Studentka psychologii. Kawa, dobre książki i długie spacery po Starówce." },
+  { id: "seed-ania",     displayName: "Ola",      age: 20, location: "Warszawa",     uni: "Uniwersytet Warszawski",   energy: 30, interests: ["psychologia", "książki", "kawa", "koty", "spacery"],      bio: "Psychologia. Spokojne wieczory z książką, rośliny w pokoju i ciepła herbata. Introwertyczka, ale ciekawa ludzi.", photos: OPENART["seed-ania"] },
   { id: "seed-kasia",    displayName: "Kasia",    age: 21, location: "Kraków",       uni: "Uniwersytet Jagielloński", energy: 55, interests: ["kino", "muzyka", "wspinaczka", "podcasty", "kawa"],        bio: "Filologia angielska. Uwielbiam kino, koncerty i weekendowe wypady w góry." },
-  { id: "seed-ola",      displayName: "Ola",      age: 22, location: "Poznań",       uni: "UAM",                      energy: 45, interests: ["fotografia", "kawa", "muzyka", "spacery", "teatr"],          bio: "Grafika i dużo kawy. Szukam kogoś z poczuciem humoru i dobrą energią." },
-  { id: "seed-magda",    displayName: "Magda",    age: 23, location: "Wrocław",      uni: "Uniwersytet Wrocławski",   energy: 40, interests: ["prawo", "joga", "planszówki", "podcasty", "kawa"],          bio: "Prawo za dnia, joga wieczorem. Lubię planszówki i tanie loty w nieznane." },
+  { id: "seed-ola",      displayName: "Mila",     age: 21, location: "Poznań",       uni: "UAM",                      energy: 45, interests: ["fotografia", "kawa", "muzyka", "spacery", "teatr"],          bio: "Grafika. Projektuję do nocy, kocham kawę i dobry design. Zagadaj o fontach i filmach.", photos: OPENART["seed-ola"] },
+  { id: "seed-magda",    displayName: "Zuza",     age: 23, location: "Wrocław",      uni: "Uniwersytet Wrocławski",   energy: 40, interests: ["prawo", "kawa", "podcasty", "joga", "planszówki"],          bio: "Prawo. Espresso, otwarty kodeks i rozmowy do późna. Lubię wiedzieć, o której wracam.", photos: OPENART["seed-magda"] },
   { id: "seed-julia",    displayName: "Julia",    age: 19, location: "Gdańsk",       uni: "Gdański Uniwersytet Med.", energy: 60, interests: ["bieganie", "muzyka", "spacery", "gotowanie"],               bio: "Pierwszy rok medycyny. Morze, bieganie i muzyka na słuchawkach." },
   { id: "seed-natalia",  displayName: "Natalia",  age: 24, location: "Łódź",         uni: "Politechnika Łódzka",      energy: 50, interests: ["fotografia", "gotowanie", "ceramika", "spacery", "kino"],    bio: "Architektura. Fotografuję miasto, gotuję za dużo i za smacznie." },
   { id: "seed-wiktoria", displayName: "Wiktoria", age: 22, location: "Zielona Góra", uni: "Uniwersytet Zielonogórski",energy: 75, interests: ["rower", "bieganie", "muzyka", "gotowanie", "spacery"],       bio: "Dietetyka. Aktywnie: rower, siłownia, festiwale. Zagadaj o winobraniu 🍇" },
   { id: "seed-zuzanna",  displayName: "Zuzanna",  age: 21, location: "Lublin",       uni: "UMCS",                     energy: 35, interests: ["koty", "gotowanie", "książki", "spacery", "pieczenie"],      bio: "Weterynaria i wielka miłość do zwierząt. Mam kota i słabość do lodów." },
-  { id: "seed-alicja",   displayName: "Alicja",   age: 25, location: "Katowice",     uni: "Politechnika Śląska",      energy: 25, interests: ["programowanie", "gry", "planszówki", "anime", "kawa"],       bio: "Informatyka. Gry, kod i planszówki. Introwertyczka z dużym dystansem.", pseudonym: "Cichy_Kod", anonymous: true },
+  { id: "seed-alicja",   displayName: "Alicja",   age: 25, location: "Katowice",     uni: "Politechnika Śląska",      energy: 25, interests: ["programowanie", "gry", "planszówki", "anime", "kawa"],       bio: "Informatyka. Gry, kod i planszówki. Introwertyczka z dużym dystansem." },
   { id: "seed-karolina", displayName: "Karolina", age: 23, location: "Szczecin",     uni: "Uniwersytet Szczeciński",  energy: 50, interests: ["podcasty", "kawa", "fotografia", "muzyka", "spacery"],       bio: "Dziennikarstwo. Podcasty, kajaki i szukanie najlepszej kawy w mieście." },
 ];
 
@@ -110,14 +126,16 @@ async function run() {
       {
         uid: w.id,
         displayName: w.displayName,
-        pseudonym: w.pseudonym || "",
-        anonymous: !!w.anonymous,
+        pseudonym: FieldValue.delete(), // usuwamy nieaktualne pole
+        anonymous: FieldValue.delete(),
+        quietMode: FieldValue.delete(),
+        hideFromSearch: FieldValue.delete(),
         age: w.age,
         gender: "kobieta",
         lookingFor: ["mężczyzna"],
         location: w.location,
         bio: w.bio,
-        photos: [portrait(i + 1)],
+        photos: w.photos ?? [portrait(i + 1)],
         interests: w.interests,
         university: FieldValue.delete(), // usuwamy nieaktualne pole
         answers: answerFor(w),

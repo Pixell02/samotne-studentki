@@ -1,10 +1,10 @@
 "use client";
 // Stan „makiety" trzymany lokalnie (localStorage) — obserwacje, subskrypcje,
-// odblokowania treści płatnych i dzienny limit kart.
+// odblokowania treści płatnych i godzinny limit kart.
 // To celowo NIE jest w bazie: płatności są makietą, więc żadne realne
 // transakcje ani dane serwerowe nie są tworzone.
 
-import { DAILY_LIMIT } from "./constants";
+import { HOURLY_LIMIT } from "./constants";
 
 function read(key: string): string[] {
   if (typeof window === "undefined") return [];
@@ -40,17 +40,17 @@ export function unlock(id: string) {
   if (!list.includes(id)) write("ss_unlocks", [...list, id]);
 }
 
-/* Dzienny limit kart */
-function todayKey() {
-  return "ss_swipes_" + new Date().toISOString().slice(0, 10);
+/* Godzinny limit kart */
+function hourKey() {
+  return "ss_swipes_" + new Date().toISOString().slice(0, 13); // YYYY-MM-DDTHH — zmienia się co godzinę
 }
-export function swipesLeft(limit = DAILY_LIMIT): number {
+export function swipesLeft(limit = HOURLY_LIMIT): number {
   if (typeof window === "undefined") return limit;
-  const used = Number(localStorage.getItem(todayKey()) || "0");
+  const used = Number(localStorage.getItem(hourKey()) || "0");
   return Math.max(0, limit - used);
 }
-export function useSwipe() {
+export function consumeSwipe() {
   if (typeof window === "undefined") return;
-  const k = todayKey();
+  const k = hourKey();
   localStorage.setItem(k, String(Number(localStorage.getItem(k) || "0") + 1));
 }

@@ -11,9 +11,10 @@ import {
   sendMessage,
   sendPhoto,
   startConversation,
+  getFakeProfiles,
 } from "@/lib/db";
 import { sharedInterests } from "@/lib/match";
-import { publicName, hidePhoto } from "@/lib/identity";
+import { auth } from "@/lib/firebase";
 import * as mock from "@/lib/mock";
 import Spinner from "@/components/Spinner";
 import PayModal from "@/components/PayModal";
@@ -40,7 +41,7 @@ export default function MessagesPage() {
 }
 
 function Messenger() {
-  const { user, profile: me } = useAuth();
+  const { user, profile: me, adminView } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -55,16 +56,30 @@ function Messenger() {
   const [subscribed, setSubscribed] = useState(false);
   const [pay, setPay] = useState<null | { id: string; price: number }>(null);
   const [tick, setTick] = useState(0);
+  const [fakes, setFakes] = useState<UserProfile[]>([]);
+  const [boxUid, setBoxUid] = useState(""); // "" = własna skrzynka
+  const [replying, setReplying] = useState(false); // konto AI „pisze…"
   const bottomRef = useRef<HTMLDivElement>(null);
   const cache = useRef<Map<string, UserProfile>>(new Map());
 
-  /* Lista rozmów na żywo */
+  // Konta AI do wyboru — tylko dla admina.
   useEffect(() => {
-    if (!user) return;
-    const unsub = watchMatches(user.uid, async (matches) => {
+    if (adminView) getFakeProfiles().then(setFakes);
+  }, [adminView]);
+
+  // Tożsamość, jako która działamy (admin może działać jako konto AI).
+  const activeBox = adminView ? boxUid : "";
+  const actorUid = activeBox || user?.uid || "";
+  const actorProfile = activeBox ? fakes.find((f) => f.uid === activeBox) ?? me : me;
+
+  /* Lista rozmów na żywo (skrzynki actorUid) */
+  useEffect(() => {
+    if (!actorUid) return;
+    setLoadingRows(true);
+    const unsub = watchMatches(actorUid, async (matches) => {
       const resolved = await Promise.all(
         matches.map(async (m) => {
-          const otherUid = m.users.find((u) => u !== user.uid)!;
+          const otherUid = m.users.find((u) => u !== actorUid)!;
           let prof = cache.current.get(otherUid) ?? null;
           if (!prof) {
             prof = await getProfile(otherUid);
@@ -77,7 +92,7 @@ function Messenger() {
       setLoadingRows(false);
     });
     return unsub;
-  }, [user]);
+  }, [actorUid]);
 
   /* Aktywna rozmowa z ?c= */
   useEffect(() => {
@@ -87,25 +102,29 @@ function Messenger() {
 
   /* Wiadomości + profil rozmówcy dla aktywnej rozmowy */
   useEffect(() => {
-    if (!user || !activeId) {
+    if (!actorUid || !activeId) {
       setMessages([]);
       setOther(null);
       return;
     }
     const parts = activeId.split("_");
-    if (!parts.includes(user.uid)) return;
-    const otherUid = parts.find((u) => u !== user.uid)!;
-    startConversation(user.uid, otherUid);
+    if (!parts.includes(actorUid)) {
+      setMessages([]);
+      setOther(null);
+      return;
+    }
+    const otherUid = parts.find((u) => u !== actorUid)!;
+    startConversation(actorUid, otherUid);
     getProfile(otherUid).then((p) => {
       setOther(p);
       if (p) setSubscribed(mock.isSubscribed(p.uid));
     });
     return watchMessages(activeId, setMessages);
-  }, [user, activeId]);
+  }, [actorUid, activeId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, replying]);
 
   function openThread(id: string) {
     setActiveId(id);
@@ -113,8 +132,8 @@ function Messenger() {
   }
 
   const shared = useMemo(
-    () => (me && other ? sharedInterests(me.interests, other.interests) : []),
-    [me, other]
+    () => (actorProfile && other ? sharedInterests(actorProfile.interests, other.interests) : []),
+    [actorProfile, other]
   );
   const icebreakers = useMemo(() => {
     const list = [
@@ -127,30 +146,80 @@ function Messenger() {
   }, [shared]);
 
   const filteredRows = rows.filter((r) =>
-    publicName(r.other).toLowerCase().includes(search.trim().toLowerCase())
+    r.other.displayName.toLowerCase().includes(search.trim().toLowerCase())
   );
+
+  // Auto-odpowiedź konta AI (model Claude Haiku przez /api/reply).
+  // Tylko gdy piszesz do konta fikcyjnego jako Ty (nie w trybie impersonacji admina).
+  async function maybeAiReply() {
+    if (!user || !activeId || !other?.fake || actorUid !== user.uid) return;
+    setReplying(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      await new Promise((r) => setTimeout(r, 1200)); // naturalne opóźnienie
+      await fetch("/api/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ matchId: activeId }),
+      });
+    } catch (e) {
+      console.error("auto-reply:", e);
+    } finally {
+      setReplying(false);
+    }
+  }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !activeId || !text.trim()) return;
+    if (!actorUid || !activeId || !text.trim()) return;
     const t = text;
     setText("");
-    await sendMessage(activeId, user.uid, t);
+    await sendMessage(activeId, actorUid, t);
+    maybeAiReply();
   }
   async function attachPhoto() {
-    if (!user || !activeId) return;
-    await sendPhoto(activeId, user.uid, {
+    if (!actorUid || !activeId) return;
+    await sendPhoto(activeId, actorUid, {
       gradient: G[messages.length % G.length],
       paid: paidPhoto,
       price: 12,
     });
     setPaidPhoto(false);
+    maybeAiReply();
   }
 
   if (loadingRows) return <Spinner label="Wczytywanie rozmów…" />;
 
   return (
     <div className="px-4 py-5 sm:px-8">
+      {/* Panel admina: skrzynka konta AI */}
+      {adminView && fakes.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2 px-4 py-2.5 text-[13px]">
+          <span className="text-chip">🎭 Skrzynka:</span>
+          <select
+            value={boxUid}
+            onChange={(e) => {
+              setBoxUid(e.target.value);
+              setActiveId(null);
+              cache.current.clear();
+            }}
+            className="min-w-0 rounded-lg border border-line bg-input px-2.5 py-1.5 text-[13px] text-foreground outline-none"
+          >
+            <option value="">Ja ({me?.displayName})</option>
+            {fakes.map((f) => (
+              <option key={f.uid} value={f.uid}>
+                {f.displayName} (konto AI)
+              </option>
+            ))}
+          </select>
+          {activeBox && (
+            <span className="text-muted-2">
+              Piszesz jako <strong className="text-foreground">{actorProfile?.displayName}</strong> — wiadomości wychodzą z tego konta.
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="card grid h-[calc(100vh-8rem)] overflow-hidden rounded-[24px] lg:grid-cols-[300px_1fr_300px]">
         {/* LISTA */}
         <div className={`flex-col border-r border-border ${activeId ? "hidden lg:flex" : "flex"}`}>
@@ -180,10 +249,10 @@ function Messenger() {
                     }`}
                   >
                     <div className="relative h-10 w-10 flex-none overflow-hidden rounded-full bg-gradient-to-br from-[#F3DDEC] to-[#C24BAB]">
-                      {o.photos?.[0] && !hidePhoto(o) && <Image src={o.photos[0]} alt="" fill className="object-cover" unoptimized />}
+                      {o.photos?.[0] && <Image src={o.photos[0]} alt="" fill className="object-cover" unoptimized />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14.5px] font-semibold">{publicName(o)}</div>
+                      <div className="text-[14.5px] font-semibold">{o.displayName}</div>
                       <div className="truncate text-[13px] text-muted-2">
                         {match.lastMessage || "Napisz pierwsza 👋"}
                       </div>
@@ -208,9 +277,9 @@ function Messenger() {
               <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
                 <button onClick={() => openThread("")} className="text-muted hover:text-foreground lg:hidden">←</button>
                 <div className="relative h-10 w-10 overflow-hidden rounded-full bg-gradient-to-br from-[#F3DDEC] to-[#C24BAB]">
-                  {other.photos?.[0] && !hidePhoto(other) && <Image src={other.photos[0]} alt="" fill className="object-cover" unoptimized />}
+                  {other.photos?.[0] && <Image src={other.photos[0]} alt="" fill className="object-cover" unoptimized />}
                 </div>
-                <span className="font-semibold">{publicName(other)}</span>
+                <span className="font-semibold">{other.displayName}</span>
                 <Link href={`/app/u/${other.uid}`} className="btn-outline ml-auto rounded-full px-3.5 py-1.5 text-[12.5px]">
                   Zobacz profil
                 </Link>
@@ -221,7 +290,7 @@ function Messenger() {
                   <p className="mt-10 text-center text-sm text-muted">Zacznij rozmowę — przywitaj się 👋</p>
                 )}
                 {messages.map((m) => {
-                  const mine = m.senderId === user!.uid;
+                  const mine = m.senderId === actorUid;
                   if (m.type === "photo") {
                     const locked = !mine && m.paid && !subscribed && !mock.isUnlocked(m.id) && tick >= 0;
                     return (
@@ -233,7 +302,7 @@ function Messenger() {
                           )}
                           {locked && (
                             <div className="absolute inset-0 grid content-center justify-items-center gap-2.5 bg-background/35 p-4 text-center">
-                              <span className="text-[12.5px] text-white">Zdjęcie prywatne od {publicName(other)}</span>
+                              <span className="text-[12.5px] text-white">Zdjęcie prywatne od {other.displayName}</span>
                               <button onClick={() => setPay({ id: m.id, price: m.price ?? 12 })} className="btn-accent rounded-full px-4 py-2 text-[12.5px] font-semibold">Odblokuj za {m.price} zł</button>
                             </div>
                           )}
@@ -247,6 +316,11 @@ function Messenger() {
                     </div>
                   );
                 })}
+                {replying && (
+                  <div className="self-start rounded-[18px_18px_18px_6px] bg-surface-2 px-4 py-2.5 text-sm text-muted-2">
+                    pisze…
+                  </div>
+                )}
                 <div ref={bottomRef} />
               </div>
 
@@ -279,7 +353,7 @@ function Messenger() {
                 <div className="mt-4 rounded-[16px] border border-border bg-surface-2 p-4">
                   <div className="text-[13.5px] font-semibold">Prywatne zdjęcia</div>
                   <p className="mb-3 mt-1 text-[12.5px] leading-relaxed text-muted-2">
-                    {publicName(other)} wysyła zdjęcia płatne. Subskrybenci odblokowują je bez dopłat.
+                    {other.displayName} wysyła zdjęcia płatne. Subskrybenci odblokowują je bez dopłat.
                   </p>
                   <Link href={`/app/u/${other.uid}`} className="btn-accent block rounded-full py-2.5 text-center text-[13px] font-semibold">
                     Subskrybuj za 29 zł / mies.

@@ -33,8 +33,6 @@ export interface Comment {
 export interface UserProfile {
   uid: string;
   displayName: string;
-  pseudonym?: string; // pseudonim widoczny publicznie w trybie anonimowym
-  anonymous?: boolean; // tryb anonimowy: ukrywa imię i zdjęcie przed innymi
   age: number;
   gender: Gender;
   lookingFor: Gender[];
@@ -44,8 +42,6 @@ export interface UserProfile {
   interests?: string[]; // zainteresowania (wspólne = temat na start)
   answers?: Answer[]; // odpowiedzi na pytania (zamiast długiego opisu)
   energy?: number; // energia społeczna 0–100 (kawa we dwie → impreza)
-  quietMode?: boolean; // tryb cichy: zdjęcia rozmyte do dopasowania
-  hideFromSearch?: boolean; // nie pokazuj w wyszukiwarce
   followersBase?: number; // bazowa liczba obserwujących (makieta)
   fake?: boolean; // konto fikcyjne utworzone przez administratora (seed)
   createdAt?: Timestamp;
@@ -68,5 +64,6 @@ export interface Message {
   gradient?: string; // dla zdjęć-zaślepek
   paid?: boolean; // zdjęcie płatne (makieta)
   price?: number;
+  ai?: boolean; // odpowiedź wygenerowana przez model (konto AI)
   createdAt?: Timestamp;
 }

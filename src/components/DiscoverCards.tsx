@@ -4,11 +4,9 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { getCandidates, likeUser, passUser } from "@/lib/db";
-import { isAdmin } from "@/lib/admin";
 import { matchPercent, matchReasons } from "@/lib/match";
-import { publicName, hidePhoto } from "@/lib/identity";
-import { swipesLeft, useSwipe } from "@/lib/mock";
-import { DAILY_LIMIT, energyLabel } from "@/lib/constants";
+import { swipesLeft, consumeSwipe } from "@/lib/mock";
+import { HOURLY_LIMIT, energyLabel } from "@/lib/constants";
 import Spinner from "@/components/Spinner";
 import FakeBadge from "@/components/FakeBadge";
 import Icon from "@/components/Icon";
@@ -22,15 +20,14 @@ const GRADIENTS = [
 ];
 
 export default function DiscoverCards() {
-  const { user, profile } = useAuth();
+  const { profile, adminView: admin } = useAuth();
   const router = useRouter();
-  const admin = isAdmin(user?.email);
   const [deck, setDeck] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [matchWith, setMatchWith] = useState<UserProfile | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [exit, setExit] = useState<"l" | "r" | null>(null);
-  const [left, setLeft] = useState(DAILY_LIMIT);
+  const [left, setLeft] = useState(HOURLY_LIMIT);
 
   const load = useCallback(async () => {
     if (!profile) return;
@@ -50,7 +47,7 @@ export default function DiscoverCards() {
     if (!profile || !current || left <= 0) return;
     const target = current;
     setExit(like ? "r" : "l");
-    useSwipe();
+    consumeSwipe();
     setLeft(swipesLeft());
     setTimeout(async () => {
       setDeck((prev) => prev.slice(1));
@@ -71,8 +68,8 @@ export default function DiscoverCards() {
     return (
       <Empty
         icon="clock"
-        title="Na dziś limit wykorzystany"
-        text={`Dzienny limit to ${DAILY_LIMIT} kart — żeby przeglądanie nie zamieniło się w scrollowanie. Wróć jutro albo skorzystaj z wyszukiwarki.`}
+        title="Limit na tę godzinę wykorzystany"
+        text={`Godzinny limit to ${HOURLY_LIMIT} kart — żeby przeglądanie nie zamieniło się w scrollowanie. Wróć za godzinę albo skorzystaj z wyszukiwarki.`}
       />
     );
   }
@@ -96,8 +93,7 @@ export default function DiscoverCards() {
   const gradient = GRADIENTS[current.age % GRADIENTS.length];
   const pct = profile ? matchPercent(profile, current) : 0;
   const reasons = profile ? matchReasons(profile, current) : [];
-  const blurred = hidePhoto(current) && photos.length > 0;
-  const name = publicName(current);
+  const name = current.displayName;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(320px,380px)_1fr]">
@@ -140,20 +136,12 @@ export default function DiscoverCards() {
                 alt={name}
                 fill
                 className="object-cover"
-                style={{ filter: blurred ? "blur(18px)" : "none" }}
                 sizes="(max-width: 448px) 100vw, 448px"
                 unoptimized
               />
             )}
-            {blurred && (
-              <div className="absolute inset-0 grid place-items-center">
-                <span className="rounded-full bg-background/75 px-3.5 py-2 text-[12.5px] text-white">
-                  {current.anonymous ? "Tryb anonimowy — zdjęcie ukryte" : "Tryb cichy — zdjęcie po dopasowaniu"}
-                </span>
-              </div>
-            )}
 
-            {photos.length > 1 && !blurred && (
+            {photos.length > 1 && (
               <>
                 <div className="absolute inset-x-3 top-3 z-10 flex gap-1">
                   {photos.map((_, i) => (
@@ -202,10 +190,10 @@ export default function DiscoverCards() {
       {/* Prawy panel: limit + energia */}
       <aside className="order-3 lg:pt-6">
         <div className="card rounded-[20px] p-6">
-          <div className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-chip">Dzisiejszy limit</div>
+          <div className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-chip">Limit na tę godzinę</div>
           <div className="font-display text-5xl leading-none">
             {left}
-            <span className="text-2xl text-muted-2"> / {DAILY_LIMIT}</span>
+            <span className="text-2xl text-muted-2"> / {HOURLY_LIMIT}</span>
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-muted">
             Limit jest po to, żeby przeglądanie nie zamieniło się w scrollowanie.
